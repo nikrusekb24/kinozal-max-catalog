@@ -251,7 +251,7 @@ function renderRecommendations(){
  }).sort((a,b)=>b.score-a.score||scoreRating(b.item)-scoreRating(a.item));
  const picks=candidates.slice(0,4);
  document.getElementById('recommendationSubtitle').textContent=currentRecommendationMood!=='all'?'Подборка под настроение: '+mood.label+' · просмотренное исключено':hasTaste?'Подборка учитывает твои просмотры, оценки и избранное':'Популярные варианты по рейтингам каталога';
- if(!picks.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='В каталоге пока нет новых для тебя фильмов — добавь новые карточки, и подборка обновится.';list.append(empty);return}
+ if(!picks.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=currentRecommendationMood!=='all'?'В каталоге пока нет непросмотренных вариантов под это настроение. Попробуй выбрать другое.':'В каталоге пока нет новых для тебя фильмов — добавь новые карточки, и подборка обновится.';list.append(empty);return}
  picks.forEach(({item,reason})=>{
   const card=document.createElement('article');card.className='recommendation-card';
   if(item.poster){const img=document.createElement('img');img.src=item.poster;img.alt='Постер: '+item.title;img.loading='lazy';card.append(img)}
