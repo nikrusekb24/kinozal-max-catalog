@@ -39,11 +39,11 @@ async function validateMaxInitData(initData, botToken) {
   if (!suppliedHash || !userRaw || !Number.isFinite(authDate)) throw new Error("Неполные данные авторизации MAX");
 
   const now = Math.floor(Date.now() / 1000);
-  if (authDate > now + 300 || now - authDate > 604800) throw new Error("Срок действия авторизации MAX истёк. Закройте и снова откройте каталог.");
+  if (authDate > now + 300 || now - authDate > 3600) throw new Error("Срок действия авторизации MAX истёк. Закройте и снова откройте каталог.");
 
   const dataCheckString = all
     .filter(([key]) => key !== "hash")
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([key, value]) => key + "=" + value)
     .join("\n");
 
