@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "kinozal-max-data"
-database_id = "PASTE_D1_DATABASE_ID_HERE"
+database_id = "bc9eab24-c4d3-4078-b4c9-b4b311889e20"
