@@ -29,17 +29,39 @@ function safeEqual(a, b) {
 }
 
 async function validateMaxInitData(initData, botToken) {
-  if (typeof initData !== "string" || !initData || initData.length > 10000) throw new Error("Нет данных авторизации MAX");
-  const params = new URLSearchParams(initData);
+  if (typeof initData !== "string" || !initData || initData.length > 20000) {
+    throw new Error("Нет данных авторизации MAX");
+  }
+
+  // MAX передаёт подписанные параметры внутри WebAppData.
+  // Внешние WebAppPlatform/WebAppVersion не входят в подпись.
+  const launch = new URLSearchParams(initData);
+  const launchEntries = [...launch.entries()];
+  if (launchEntries.length !== new Set(launchEntries.map(([key]) => key)).size) {
+    throw new Error("Повторяющиеся параметры запуска MAX");
+  }
+  const webAppData = launch.get("WebAppData");
+  if (!webAppData) throw new Error("В данных запуска MAX отсутствует WebAppData");
+
+  // WebAppData — отдельная URL-кодированная строка параметров.
+  const params = new URLSearchParams(webAppData);
   const all = [...params.entries()];
-  if (all.length !== new Set(all.map(([key]) => key)).size) throw new Error("Повторяющиеся параметры авторизации");
+  if (all.length !== new Set(all.map(([key]) => key)).size) {
+    throw new Error("Повторяющиеся параметры WebAppData");
+  }
+
   const suppliedHash = params.get("hash");
   const userRaw = params.get("user");
-  const authDate = Number(params.get("auth_date"));
-  if (!suppliedHash || !userRaw || !Number.isFinite(authDate)) throw new Error("Неполные данные авторизации MAX");
+  const authDateRaw = params.get("auth_date");
+  const authDate = Number(authDateRaw);
+  if (!suppliedHash || !userRaw || !Number.isInteger(authDate)) {
+    throw new Error("Неполные данные авторизации MAX");
+  }
 
   const now = Math.floor(Date.now() / 1000);
-  if (authDate > now + 300 || now - authDate > 3600) throw new Error("Срок действия авторизации MAX истёк. Закройте и снова откройте каталог.");
+  if (authDate > now + 300 || now - authDate > 3600) {
+    throw new Error("Срок действия авторизации MAX истёк. Закройте и снова откройте каталог.");
+  }
 
   const dataCheckString = all
     .filter(([key]) => key !== "hash")
@@ -49,11 +71,17 @@ async function validateMaxInitData(initData, botToken) {
 
   const secretKey = await hmac(new TextEncoder().encode("WebAppData"), botToken);
   const calculatedHash = hex(await hmac(secretKey, dataCheckString));
-  if (!safeEqual(calculatedHash, suppliedHash.toLowerCase())) throw new Error("Не удалось подтвердить аккаунт MAX");
+  if (!safeEqual(calculatedHash, suppliedHash.toLowerCase())) {
+    throw new Error("Не удалось подтвердить аккаунт MAX");
+  }
 
   let user;
-  try { user = JSON.parse(userRaw); } catch { throw new Error("Некорректные данные пользователя MAX"); }
-  if (!user || (typeof user.id !== "number" && typeof user.id !== "string")) throw new Error("В авторизации MAX отсутствует ID пользователя");
+  try { user = JSON.parse(userRaw); } catch {
+    throw new Error("Некорректные данные пользователя MAX");
+  }
+  if (!user || (typeof user.id !== "number" && typeof user.id !== "string")) {
+    throw new Error("В авторизации MAX отсутствует ID пользователя");
+  }
   return String(user.id);
 }
 
