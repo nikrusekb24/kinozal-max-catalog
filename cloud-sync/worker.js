@@ -33,21 +33,20 @@ async function validateMaxInitData(initData, botToken) {
     throw new Error("Нет данных авторизации MAX");
   }
 
-  // MAX передаёт подписанные параметры внутри WebAppData.
-  // Внешние WebAppPlatform/WebAppVersion не входят в подпись.
-  const launch = new URLSearchParams(initData);
+  // MAX Bridge может передать либо обёртку WebAppData,
+  // либо непосредственно подписанную строку параметров.
+  const source = initData.startsWith("#") ? initData.slice(1) : initData;
+  const launch = new URLSearchParams(source);
   const launchEntries = [...launch.entries()];
   if (launchEntries.length !== new Set(launchEntries.map(([key]) => key)).size) {
     throw new Error("Повторяющиеся параметры запуска MAX");
   }
-  const webAppData = launch.get("WebAppData");
-  if (!webAppData) throw new Error("В данных запуска MAX отсутствует WebAppData");
 
-  // WebAppData — отдельная URL-кодированная строка параметров.
-  const params = new URLSearchParams(webAppData);
+  const wrappedData = launch.get("WebAppData");
+  const params = new URLSearchParams(wrappedData || source);
   const all = [...params.entries()];
   if (all.length !== new Set(all.map(([key]) => key)).size) {
-    throw new Error("Повторяющиеся параметры WebAppData");
+    throw new Error("Повторяющиеся параметры авторизации MAX");
   }
 
   const suppliedHash = params.get("hash");
@@ -55,7 +54,7 @@ async function validateMaxInitData(initData, botToken) {
   const authDateRaw = params.get("auth_date");
   const authDate = Number(authDateRaw);
   if (!suppliedHash || !userRaw || !Number.isInteger(authDate)) {
-    throw new Error("Неполные данные авторизации MAX");
+    throw new Error("В данных MAX отсутствуют обязательные поля user, auth_date или hash");
   }
 
   const now = Math.floor(Date.now() / 1000);
