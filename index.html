@@ -309,7 +309,20 @@ function toggleFavorite(title){if(favorites.has(title))favorites.delete(title);e
 [...new Set(items.flatMap(x=>(x.country||'').split(',').map(c=>c.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'ru')).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;countryFilter.append(o)});
 
 const detailBackdrop=document.getElementById('detailBackdrop'),detailContent=document.getElementById('detailContent');
+let currentDetailItem=null;
+function openPersonProfile(name,kind){
+ const backItem=currentDetailItem;
+ detailContent.replaceChildren();
+ const back=document.createElement('button');back.type='button';back.className='share-movie-btn';back.textContent='← Назад к фильму';back.addEventListener('click',()=>openDetails(backItem));detailContent.append(back);
+ const heading=document.createElement('h2');heading.className='detail-title';heading.textContent=(kind==='actor'?'ФИЛЬМОГРАФИЯ АКТЁРА':'ФИЛЬМОГРАФИЯ РЕЖИССЁРА');detailContent.append(heading);
+ const person=document.createElement('div');person.className='detail-meta';person.textContent=name;detailContent.append(person);
+ const matches=items.filter(item=>kind==='actor'?(item.cast||[]).includes(name):item.director===name);
+ const list=document.createElement('div');list.className='similar-list';
+ matches.forEach(item=>{const card=document.createElement('article');card.className='similar-card';if(item.poster){const img=document.createElement('img');img.src=item.poster;img.alt='Постер: '+item.title;img.loading='lazy';card.append(img)}const info=document.createElement('div');info.className='similar-info';const title=document.createElement('div');title.className='similar-title';title.textContent=item.title;const meta=document.createElement('div');meta.className='similar-meta';meta.textContent=(item.type==='series'?'Сериал':'Фильм')+' · '+item.year;const button=document.createElement('button');button.type='button';button.className='similar-button';button.textContent='Подробнее';button.addEventListener('click',()=>openDetails(item));info.append(title,meta,button);card.append(info);list.append(card)});
+ if(matches.length){detailContent.append(list)}else{const empty=document.createElement('p');empty.className='detail-text';empty.textContent='В текущем каталоге пока нет других работ.';detailContent.append(empty)}
+}
 function openDetails(x){
+ currentDetailItem=x;
  recordRecentView(x.title);
  detailContent.innerHTML='';
  const head=document.createElement('div');head.className='detail-head';
@@ -320,10 +333,11 @@ function openDetails(x){
  heading.append(title,meta);head.append(heading);detailContent.append(head);
  const addSection=(label,value)=>{if(!value)return;const section=document.createElement('section');section.className='detail-section';const caption=document.createElement('div');caption.className='detail-label';caption.textContent=label;const text=document.createElement('p');text.className='detail-text';text.textContent=value;section.append(caption,text);detailContent.append(section)};
  addSection('Описание',x.description);
- addSection('Режиссёр',x.director);
+ if(x.director){const section=document.createElement('section');section.className='detail-section';const caption=document.createElement('div');caption.className='detail-label';caption.textContent='Режиссёр';const button=document.createElement('button');button.type='button';button.className='similar-button';button.textContent=x.director;button.addEventListener('click',()=>openPersonProfile(x.director,'director'));section.append(caption,button);detailContent.append(section)}
+ const trailer=document.createElement('section');trailer.className='detail-section';const trailerLink=document.createElement('a');trailerLink.className='detail-max-link';trailerLink.href='https://www.youtube.com/results?search_query='+encodeURIComponent(x.title+' '+x.year+' официальный трейлер');trailerLink.target='_blank';trailerLink.rel='noopener noreferrer';trailerLink.textContent='🎬 Найти трейлер на YouTube ↗';trailer.append(trailerLink);detailContent.append(trailer);
  addSection('Страна',x.country);
  addSection('Продолжительность',x.duration);
- if(Array.isArray(x.cast)&&x.cast.length){const section=document.createElement('section');section.className='detail-section';const caption=document.createElement('div');caption.className='detail-label';caption.textContent='В главных ролях';const cast=document.createElement('div');cast.className='detail-cast';x.cast.forEach(name=>{const chip=document.createElement('span');chip.textContent=name;cast.append(chip)});section.append(caption,cast);detailContent.append(section)}
+ if(Array.isArray(x.cast)&&x.cast.length){const section=document.createElement('section');section.className='detail-section';const caption=document.createElement('div');caption.className='detail-label';caption.textContent='В главных ролях · нажмите на имя';const cast=document.createElement('div');cast.className='detail-cast';x.cast.forEach(name=>{const chip=document.createElement('button');chip.type='button';chip.className='similar-button';chip.textContent=name;chip.addEventListener('click',()=>openPersonProfile(name,'actor'));cast.append(chip)});section.append(caption,cast);detailContent.append(section)}
  const genres=document.createElement('section');genres.className='detail-section';const gl=document.createElement('div');gl.className='detail-label';gl.textContent='Жанры';const gt=document.createElement('p');gt.className='detail-text';gt.textContent=x.genres.join(' · ');genres.append(gl,gt);detailContent.append(genres);
  const ratings=document.createElement('section');ratings.className='detail-section';const rl=document.createElement('div');rl.className='detail-label';rl.textContent='Оценки';const rt=document.createElement('p');rt.className='detail-text';const kp=x.ratings&&x.ratings.kp&&x.ratings.kp.value!=null?Number(x.ratings.kp.value).toFixed(1)+'/10':'—';const imdb=x.ratings&&x.ratings.imdb&&x.ratings.imdb.value!=null?Number(x.ratings.imdb.value).toFixed(1)+'/10':'—';rt.textContent='Кинопоиск: '+kp+'   ·   IMDb: '+imdb;ratings.append(rl,rt);detailContent.append(ratings);
  if(x.url){const maxLink=document.createElement('a');maxLink.className='detail-max-link';maxLink.href=x.url;maxLink.target='_blank';maxLink.rel='noopener noreferrer';maxLink.textContent='▶ Открыть публикацию и смотреть в MAX ↗';detailContent.append(maxLink)}
