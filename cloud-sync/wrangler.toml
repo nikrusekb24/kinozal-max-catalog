@@ -1,0 +1,8 @@
+name = "kinozal-max-sync"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kinozal-max-data"
+database_id = "PASTE_D1_DATABASE_ID_HERE"
