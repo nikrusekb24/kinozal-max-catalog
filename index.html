@@ -150,7 +150,6 @@ searchSuggestions.addEventListener('click',e=>{const button=e.target.closest('.s
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))searchSuggestions.hidden=true});
 
 let type='all';
-let favoritesOnly=false;
 let recentOnly=false;
 let wishlistOnly=false;
 let watchedOnly=false;
@@ -178,8 +177,6 @@ try{favorites=new Set(JSON.parse(localStorage.getItem('kinozalFavorites')||'[]')
 function saveFavorites(){try{localStorage.setItem('kinozalFavorites',JSON.stringify([...favorites]))}catch(e){}}
 const sharedFavorites=new URLSearchParams(location.search).get('favorites');
 if(sharedFavorites){try{const imported=JSON.parse(sharedFavorites);if(Array.isArray(imported)){favorites=new Set(imported.filter(x=>typeof x==='string'&&items.some(item=>item.title===x)));saveFavorites();}history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
-function toggleFavorite(title){if(!favorites.size){document.getElementById('shareHint').textContent='Сначала добавьте фильмы в избранное';return;}const url=new URL(location.href);url.search='';url.searchParams.set('favorites',JSON.stringify([...favorites]));const text=url.toString();const hint=document.getElementById('shareHint');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>{hint.textContent='Ссылка скопирована!'}).catch(()=>{hint.textContent='Не удалось скопировать ссылку'});}else{const field=document.createElement('textarea');field.value=text;document.body.append(field);field.select();try{document.execCommand('copy');hint.textContent='Ссылка скопирована!'}catch(e){hint.textContent='Не удалось скопировать ссылку'}field.remove();}}
-
 function toggleFavorite(title){if(favorites.has(title))favorites.delete(title);else favorites.add(title);saveFavorites();render()}
 [...new Set(items.flatMap(x=>x.genres))].sort((a,b)=>a.localeCompare(b,'ru')).forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;genre.append(o)});
 [...new Set(items.map(x=>String(x.year)).filter(y=>y&&y!=='undefined'))].sort((a,b)=>Number(b)-Number(a)).forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;yearFilter.append(o)});
